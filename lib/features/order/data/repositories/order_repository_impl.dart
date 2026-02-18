@@ -45,6 +45,7 @@ class OrderRepositoryImpl implements OrderRepository {
               return CartItemEntity(
                 product: ProductEntity(
                   id: detail.productId,
+                  barcode: '', // Not stored in order details yet
                   name: detail.name,
                   price: detail.price,
                   description: '',

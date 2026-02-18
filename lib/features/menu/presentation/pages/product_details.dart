@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/enitities/product_entity.dart';
 import '../../../cart/presentation/bloc/cart_bloc.dart';
+import '../../../admin/presentation/bloc/option/option_bloc.dart';
+import '../../../admin/domain/entities/option_value.dart';
 
 class ProductDetailsPage extends StatefulWidget {
   final ProductEntity product;
@@ -16,18 +18,23 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
   int quantity = 1;
   final TextEditingController _notesController = TextEditingController();
 
-  // Simulation: In a real app, these would come from the Database (product.options)
-  // For now, we mock them to build the UI logic.
-  final Map<String, double> _availableAddons = {"Extra Cheese": 1.50, "Add Bacon": 2.00, "Upgrade to Large": 3.00};
+  // Selected Option Values
+  final Set<OptionValue> _selectedOptions = {};
 
-  // Track selected add-ons
-  final Set<String> _selectedAddons = {};
+  @override
+  void initState() {
+    super.initState();
+    // Load assignments for this product
+    context.read<OptionBloc>().add(LoadProductAssignments(widget.product.barcode));
+  }
 
   // Calculate total price dynamically
   double get _totalPrice {
     double addonTotal = 0;
-    for (var addon in _selectedAddons) {
-      addonTotal += _availableAddons[addon]!;
+    for (var option in _selectedOptions) {
+      if (option.shouldUsePriceDelta) {
+        addonTotal += option.priceDelta;
+      }
     }
     return (widget.product.price + addonTotal) * quantity;
   }
@@ -142,37 +149,74 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
                   ),
                   const SizedBox(height: 30),
 
-                  // 3. ADD-ONS SECTION (The "Upsell")
+                  // 3. ADD-ONS SECTION (Dynamic)
                   const Text("Customize your Order", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 10),
-                  ..._availableAddons.keys.map((addonName) {
-                    final price = _availableAddons[addonName]!;
-                    final isSelected = _selectedAddons.contains(addonName);
 
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: isSelected ? Colors.green : Colors.grey.shade200),
-                        borderRadius: BorderRadius.circular(12),
-                        color: isSelected ? Colors.green.withOpacity(0.05) : Colors.white,
-                      ),
-                      child: CheckboxListTile(
-                        activeColor: Colors.green,
-                        title: Text(addonName, style: const TextStyle(fontWeight: FontWeight.w500)),
-                        secondary: Text("+\$${price.toStringAsFixed(2)}", style: const TextStyle(color: Colors.grey)),
-                        value: isSelected,
-                        onChanged: (bool? value) {
-                          setState(() {
-                            if (value == true) {
-                              _selectedAddons.add(addonName);
-                            } else {
-                              _selectedAddons.remove(addonName);
-                            }
-                          });
-                        },
-                      ),
-                    );
-                  }),
+                  BlocBuilder<OptionBloc, OptionState>(
+                    builder: (context, state) {
+                      if (state.status == OptionStatus.loading) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+
+                      // Filter groups assigned to this product
+                      final assignments = state.assignments.where((a) => a.barcode == widget.product.barcode).toList();
+                      assignments.sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+
+                      if (assignments.isEmpty) {
+                        return const Text("No options available.");
+                      }
+
+                      return Column(
+                        children: assignments.map((assignment) {
+                          final group = state.groups.firstWhere(
+                            (g) => g.id == assignment.optionGroupId,
+                            orElse: () => throw Exception('Group not found'),
+                          );
+                          final values = state.values.where((v) => v.optionGroupId == group.id).toList();
+                          values.sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8.0),
+                                child: Text(
+                                  group.name,
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                ),
+                              ),
+                              ...values.map((value) {
+                                final isSelected = _selectedOptions.contains(value);
+                                return CheckboxListTile(
+                                  title: Text(value.alias ?? value.barcode), // Use alias or barcode
+                                  subtitle: value.shouldUsePriceDelta
+                                      ? Text("+\$${value.priceDelta.toStringAsFixed(2)}")
+                                      : null,
+                                  value: isSelected,
+                                  onChanged: (bool? checked) {
+                                    setState(() {
+                                      if (checked == true) {
+                                        if (group.selectionType == 0) {
+                                          // Single Selection
+                                          // Remove other values from the same group
+                                          _selectedOptions.removeWhere((v) => v.optionGroupId == group.id);
+                                        }
+                                        _selectedOptions.add(value);
+                                      } else {
+                                        _selectedOptions.remove(value);
+                                      }
+                                    });
+                                  },
+                                );
+                              }),
+                              const Divider(),
+                            ],
+                          );
+                        }).toList(),
+                      );
+                    },
+                  ),
 
                   const SizedBox(height: 24),
 
@@ -267,7 +311,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
 
     // We loop to support the quantity
     for (int i = 0; i < quantity; i++) {
-      context.read<CartBloc>().add(AddItemToCart(widget.product));
+      context.read<CartBloc>().add(AddItemToCart(widget.product, selectedOptions: _selectedOptions.toList()));
     }
 
     Navigator.pop(context);

@@ -25,10 +25,10 @@ class MenuRemoteDataSourceImpl implements MenuRemoteDataSource {
   @override
   Future<List<ProductModel>> getProducts({int? categoryId}) async {
     try {
-      var query = supabaseClient.from('products').select();
+      // Updated to use 'items' table
+      var query = supabaseClient.from('items').select();
 
       if (categoryId != null) {
-        // Only fetch items for this category
         query = query.eq('category_id', categoryId);
       }
 

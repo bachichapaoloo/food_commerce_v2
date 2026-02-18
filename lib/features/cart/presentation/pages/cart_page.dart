@@ -53,7 +53,12 @@ class _CartView extends StatelessWidget {
         }
 
         if (state is OrderFailure) {
-          AppToast.error(context, title: "ERROR", message: state.message, animationDuration: Duration(milliseconds: 500));
+          AppToast.error(
+            context,
+            title: "ERROR",
+            message: state.message,
+            animationDuration: Duration(milliseconds: 500),
+          );
         }
       },
       child: Scaffold(
@@ -105,7 +110,12 @@ class _CartView extends StatelessWidget {
                         onDismissed: (direction) {
                           context.read<CartBloc>().add(RemoveItemCompletely(item.product));
 
-                          AppToast.success(context, title: "SUCCESS", message: "${item.product.name} removed", animationDuration: Duration(milliseconds: 500));
+                          AppToast.success(
+                            context,
+                            title: "SUCCESS",
+                            message: "${item.product.name} removed",
+                            animationDuration: Duration(milliseconds: 500),
+                          );
                         },
                         child: Card(
                           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -130,8 +140,21 @@ class _CartView extends StatelessWidget {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(item.product.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                                      if (item.selectedOptions.isNotEmpty)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 4.0),
+                                          child: Wrap(
+                                            spacing: 8,
+                                            children: item.selectedOptions.map((option) {
+                                              return Text(
+                                                "${option.alias ?? option.barcode} ${option.shouldUsePriceDelta && option.priceDelta > 0 ? '(+\$${option.priceDelta})' : ''}",
+                                                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                                              );
+                                            }).toList(),
+                                          ),
+                                        ),
                                       Text(
-                                        "\$${(item.product.price * item.quantity).toStringAsFixed(2)}",
+                                        "\$${(item.totalPrice).toStringAsFixed(2)}", // Use totalPrice getter which includes options
                                         style: TextStyle(color: Colors.grey[600]),
                                       ),
                                     ],

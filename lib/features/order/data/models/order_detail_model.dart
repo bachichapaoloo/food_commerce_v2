@@ -66,7 +66,7 @@ class OrderDetailModel {
       price: (map['price_at_purchase'] as num).toDouble(), // DB column name
       quantity: map['qty'] as int, // or 'quantity' depending on your table
       specialInstructions: map['special_instructions'] ?? '',
-      modifiers: [],
+      modifiers: map['modifiers'] != null ? List<String>.from(map['modifiers']) : [],
       status: map['status'] ?? 'pending',
     );
   }

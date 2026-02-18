@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:food_commerce_v2/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:food_commerce_v2/features/order/presentation/pages/order_history_page.dart';
+import '../../../../features/admin/presentation/pages/admin_dashboard_page.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -44,6 +45,14 @@ class ProfilePage extends StatelessWidget {
             title: const Text("Payment Methods"),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () {},
+          ),
+          ListTile(
+            leading: const Icon(Icons.admin_panel_settings, color: Colors.orange),
+            title: const Text("Admin Dashboard"),
+            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            onTap: () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminDashboardPage()));
+            },
           ),
           const Divider(),
           ListTile(

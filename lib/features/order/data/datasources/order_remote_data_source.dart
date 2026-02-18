@@ -39,13 +39,28 @@ class OrderRemoteDataSourceImpl implements OrderRemoteDataSource {
       // }).toList();
 
       final List<Map<String, dynamic>> orderDetailsData = items.map((item) {
+        // Calculate unit price including options
+        double optionsPrice = 0;
+        List<String> modifiers = [];
+
+        for (var option in item.selectedOptions) {
+          if (option.shouldUsePriceDelta) {
+            optionsPrice += option.priceDelta;
+          }
+          final priceStr = option.shouldUsePriceDelta && option.priceDelta > 0 ? " (+${option.priceDelta})" : "";
+          modifiers.add("${option.alias ?? option.barcode}$priceStr");
+        }
+
+        final unitPrice = item.product.price + optionsPrice;
+
         return {
           'order_id': orderId,
           'name': item.product.name,
-          'price_at_purchase': item.product.price,
+          'price_at_purchase': unitPrice,
 
           'product_id': item.product.id,
           'qty': item.quantity,
+          'modifiers': modifiers, // Supabase handles List<String> -> text[]
 
           'status': 'pending',
         };

@@ -8,9 +8,12 @@ sealed class CartEvent extends Equatable {
 
 class AddItemToCart extends CartEvent {
   final ProductEntity product;
-  const AddItemToCart(this.product);
+  final List<OptionValue> selectedOptions;
+
+  const AddItemToCart(this.product, {this.selectedOptions = const []});
+
   @override
-  List<Object> get props => [product];
+  List<Object> get props => [product, selectedOptions];
 }
 
 class CheckoutRequested extends CartEvent {

@@ -9,6 +9,7 @@ import 'package:food_commerce_v2/features/order/presentation/bloc/order_bloc.dar
 import 'injection_container.dart' as di;
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/pages/login_page.dart'; // We will create this next
+import 'features/admin/presentation/bloc/option/option_bloc.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +23,11 @@ void main() async {
           BlocProvider(create: (_) => di.sl<CartBloc>()),
           BlocProvider(create: (_) => di.sl<MenuBloc>()),
           BlocProvider(create: (_) => di.sl<OrderBloc>()),
+          BlocProvider(
+            create: (_) => di.sl<OptionBloc>()
+              ..add(LoadOptionGroups())
+              ..add(LoadOptionValues()),
+          ),
         ],
         child: const MyApp(),
       ),
